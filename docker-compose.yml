@@ -1,0 +1,93 @@
+# Arquivo base com a definição de todos os serviços.
+# Comum para todos os ambientes (dev, prod, etc.)
+
+services:
+  #--- Banco de Dados ---#
+  neo4j:
+    image: neo4j:5.14.0
+    container_name: ai-central-neo4j
+    environment:
+      - NEO4J_AUTH=neo4j/password123
+      - NEO4J_PLUGINS=["apoc"]
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    volumes:
+      - neo4j_data:/data
+    healthcheck:
+      test: ["CMD", "cypher-shell", "-u", "neo4j", "-p", "password123", "RETURN 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+    labels:
+      - "ai-central.service=database"
+      - "ai-central.tier=backend"
+
+  #--- Servidor de Orquestração ---#
+  mcp_server:
+    build:
+      context: .
+      dockerfile: ./apps/mcp_server/Dockerfile
+    container_name: ai-central-mcp
+    environment:
+      - AGENT_SERVER_URL=http://agent_server:8001
+      - NEO4J_URI=bolt://neo4j:7687
+      - NEO4J_USER=neo4j
+      - NEO4J_PASSWORD=password123
+      - MEM0_API_KEY=${MEM0_API_KEY:-}
+    ports:
+      - "8000:8000"
+    depends_on:
+      neo4j:
+        condition: service_healthy
+    labels:
+      - "ai-central.service=mcp"
+      - "ai-central.tier=backend"
+
+  #--- Servidor de Agentes IA ---#
+  agent_server:
+    build:
+      context: .
+      dockerfile: ./apps/agent_server/Dockerfile
+    container_name: ai-central-agent
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - LANGCHAIN_TRACING_V2=${LANGCHAIN_TRACING_V2:-true}
+      - LANGCHAIN_API_KEY=${LANGCHAIN_API_KEY:-}
+      - LANGCHAIN_PROJECT=${LANGCHAIN_PROJECT:-ai-central}
+      - NEO4J_URI=bolt://neo4j:7687
+      - NEO4J_USER=neo4j
+      - NEO4J_PASSWORD=password123
+      - MEM0_API_KEY=${MEM0_API_KEY:-}
+    ports:
+      - "8001:8001"
+    depends_on:
+      neo4j:
+        condition: service_healthy
+    labels:
+      - "ai-central.service=agent"
+      - "ai-central.tier=backend"
+
+  #--- Interface do Usuário ---#
+  streamlit_ui:
+    build:
+      context: .
+      dockerfile: ./apps/streamlit_ui/Dockerfile
+    container_name: ai-central-ui
+    environment:
+      - MCP_SERVER_URL=http://mcp_server:8000
+    ports:
+      - "8501:8501"
+    depends_on:
+      - mcp_server
+      - agent_server
+    labels:
+      - "ai-central.service=ui"
+      - "ai-central.tier=frontend"
+
+volumes:
+  neo4j_data:
+
+networks:
+  default:
+    name: ai-central-network

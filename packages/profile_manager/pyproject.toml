@@ -1,0 +1,13 @@
+[tool.poetry]
+name = "profile-manager"
+version = "0.1.0"
+description = "Profile management for ai-central"
+authors = ["DevMan <devman@example.com>"]
+
+[tool.poetry.dependencies]
+python = "^3.9"
+pydantic = "^2.5.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

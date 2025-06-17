@@ -1,0 +1,21 @@
+# Arquivo de override para o ambiente de DESENVOLVIMENTO
+# VERSÃO SIMPLIFICADA E CORRIGIDA: Mapeia o projeto inteiro para cada serviço
+# para garantir que o hot-reload funcione corretamente com os pacotes locais.
+
+services:
+  mcp_server:
+    # O comando usa 'poetry run' para ativar o ambiente virtual do projeto
+    # e '--reload' para reiniciar o servidor automaticamente ao salvar o código.
+    command: poetry run uvicorn apps.mcp_server.main:app --host 0.0.0.0 --port 8000 --reload
+    volumes:
+      - .:/app  # Mapeia o diretório raiz do projeto para /app no contêiner
+
+  agent_server:
+    command: poetry run uvicorn apps.agent_server.main:app --host 0.0.0.0 --port 8001 --reload
+    volumes:
+      - .:/app  # Mapeia o diretório raiz do projeto para /app no contêiner
+
+  streamlit_ui:
+    command: poetry run streamlit run apps/streamlit_ui/main.py --server.port=8501 --server.address=0.0.0.0
+    volumes:
+      - .:/app  # Mapeia o diretório raiz do projeto para /app no contêiner

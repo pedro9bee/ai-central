@@ -1,0 +1,13 @@
+[tool.poetry]
+name = "shared-models"
+version = "0.1.0"
+description = "Shared Pydantic models for ai-central"
+authors = ["DevMan <devman@example.com>"]
+
+[tool.poetry.dependencies]
+python = "^3.9"
+pydantic = "^2.5.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
